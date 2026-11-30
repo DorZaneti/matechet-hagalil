@@ -155,12 +155,27 @@ class TestPipeline(unittest.TestCase):
     def test_example1_review_because_of_missing_attachment(self):
         r, _ = self.run_example(1, [[tool("record_order", FIXTURES[1])]])
         self.assertEqual(r.decision.status, "לבדיקה")
-        self.assertEqual(r.decision.reasons, ["כתוב 'מצורפת הזמנה' אבל לא צורף קובץ"])
+        self.assertEqual(r.decision.reasons, ["תאריך מבוקש יחסי ('סוף החודש') פורש כ-2026-11-30; לאשר מול הלקוח",
+                                              "כתוב 'מצורפת הזמנה' אבל לא צורף קובץ"])
 
     def test_example1_clean_if_model_had_not_flagged(self):
-        clean = dict(FIXTURES[1], missing_or_unclear=[])
+        clean = dict(FIXTURES[1], missing_or_unclear=[], requested_date_text="30.11")
         r, _ = self.run_example(1, [[tool("record_order", clean)]])
         self.assertEqual(r.decision.status, "פתוחה")
+
+    def test_relative_date_is_flagged_not_trusted(self):
+        r, _ = self.run_example(1, [[tool("record_order", dict(FIXTURES[1], missing_or_unclear=[]))]])
+        self.assertEqual(r.decision.status, "לבדיקה")
+        self.assertIn("סוף החודש", r.decision.reasons[0])
+
+    def test_portal_history_tool_is_scoped_to_the_link_client(self):
+        from agent.llm import extract
+        from agent.models import IntakeMessage
+        msg = IntakeMessage(channel="פורטל", text="כמו פעם שעברה", received_at=RECEIVED_AT, known_client_id=AB)
+        fake = FakeClaude([[tool("get_client_orders", {"client_id": SG})], [tool("record_order", FIXTURES[2], "t2")]])
+        extract(msg, STORE.clients(), [], lambda cid: self.fail(f"history of {cid} was read"), client=fake)
+        asked = [fake.calls[1]["messages"][2]["content"][0]["content"]]
+        self.assertIn("only the identified client", asked[0])
 
     def test_example3_open_with_cancelled_note(self):
         r, _ = self.run_example(3, [[tool("record_order", FIXTURES[3])]])
@@ -219,3 +234,31 @@ class TestPipeline(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)
+
+
+class TestWriteOrder(unittest.TestCase):
+    """A run that fails half way and runs again must not duplicate lines, and the final status comes last."""
+
+    def test_rerun_on_draft_skips_existing_lines_and_sets_status_last(self):
+        from agent.config import COLS
+        from agent.monday import Monday
+        calls = []
+
+        class FakeMonday(Monday):
+            def __init__(self):
+                pass
+
+            def q(self, query, variables=None):
+                calls.append((query, variables))
+                if "subitems { name }" in query:
+                    return {"items": [{"subitems": [{"name": "שער חניה 500x180"}]}]}
+                return {}
+
+        status = COLS["orders"]["status"]
+        plan = {"name": "1051 · א.ב.", "columns": {status: {"label": "לבדיקה"}, "text_x": "y"},
+                "lines": [{"name": "שער חניה 500x180", "columns": {}}, {"name": "מעקה מרפסת 120x100", "columns": {}}]}
+        FakeMonday().write_order(plan=plan, draft_item_id="42")
+        created = [v["n"] for q, v in calls if "create_subitem" in q]
+        self.assertEqual(created, ["מעקה מרפסת 120x100"])
+        self.assertIn(status, calls[-1][1]["v"])            # status is the very last write
+        self.assertNotIn(status, calls[0][1]["v"])          # and not in the first one

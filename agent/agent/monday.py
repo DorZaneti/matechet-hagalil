@@ -5,6 +5,7 @@ import json
 import os
 import re
 import time
+from collections import Counter
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -102,8 +103,14 @@ class Monday:
 
     # ---------- write ----------
     def write_order(self, *, plan: dict, draft_item_id: str | None = None) -> str:
-        """plan = {"name", "columns": {...}, "lines": [{"name", "columns"}]}. Returns the order item id."""
-        cols = json.dumps(plan["columns"], ensure_ascii=False)
+        """plan = {"name", "columns": {...}, "lines": [{"name", "columns"}]}. Returns the order item id.
+
+        Safe to run again on the same draft: the final status is written last, after every line exists, and lines
+        that already exist on the item (from a run that failed half way) are not created twice."""
+        columns = dict(plan["columns"])
+        status_col = COLS["orders"]["status"]
+        final_status = columns.pop(status_col, None)
+        cols = json.dumps(columns, ensure_ascii=False)
         if draft_item_id:
             self.q("mutation ($b: ID!, $i: ID!, $v: JSON!) { change_multiple_column_values(board_id: $b, item_id: $i, "
                    "column_values: $v, create_labels_if_missing: true) { id } }",
@@ -116,11 +123,43 @@ class Monday:
             item_id = self.q("mutation ($b: ID!, $n: String!, $v: JSON) { create_item(board_id: $b, item_name: $n, "
                              "column_values: $v, create_labels_if_missing: true) { id } }",
                              {"b": BOARDS["orders"], "n": plan["name"], "v": cols})["create_item"]["id"]
+        existing = Counter(self.subitem_names(item_id))
         for line in plan["lines"]:
+            if existing[line["name"]] > 0:
+                existing[line["name"]] -= 1
+                continue
             self.q("mutation ($p: ID!, $n: String!, $v: JSON) { create_subitem(parent_item_id: $p, item_name: $n, "
                    "column_values: $v, create_labels_if_missing: true) { id } }",
                    {"p": item_id, "n": line["name"], "v": json.dumps(line["columns"], ensure_ascii=False)})
+        if final_status:
+            self.q("mutation ($b: ID!, $i: ID!, $v: JSON!) { change_multiple_column_values(board_id: $b, item_id: $i, "
+                   "column_values: $v) { id } }",
+                   {"b": BOARDS["orders"], "i": item_id, "v": json.dumps({status_col: final_status}, ensure_ascii=False)})
         return item_id
+
+    def subitem_names(self, item_id: str) -> list[str]:
+        d = self.q("query ($i: [ID!]) { items(ids: $i) { subitems { name } } }", {"i": [item_id]})
+        return [s["name"] for s in (d["items"][0].get("subitems") or [])] if d["items"] else []
+
+    def pending_portal_drafts(self, min_age_minutes: int = 3) -> list[dict]:
+        """Portal orders still in "טיוטה": the agent never finished them (asleep, a timeout, a crash)."""
+        o = COLS["orders"]
+        d = self.q("query ($b: [ID!]) { boards(ids: $b) { items_page(limit: 500) { items { id name created_at "
+                   "column_values(ids: [\"%s\", \"%s\", \"%s\"]) { id text ... on BoardRelationValue { linked_item_ids } } } } } }"
+                   % (o["status"], o["channel"], o["client"]), {"b": [BOARDS["orders"]]})
+        now = datetime.now(ZoneInfo("UTC"))
+        out = []
+        for it in d["boards"][0]["items_page"]["items"]:
+            cv = {c["id"]: c for c in it["column_values"]}
+            if cv[o["status"]]["text"] != "טיוטה" or cv[o["channel"]]["text"] != "פורטל":
+                continue
+            created = datetime.fromisoformat(it["created_at"].replace("Z", "+00:00"))
+            if (now - created).total_seconds() < min_age_minutes * 60:
+                continue  # probably being processed right now by the normal path
+            linked = cv[o["client"]].get("linked_item_ids") or []
+            if linked:
+                out.append({"orderItemId": it["id"], "clientId": str(linked[0]), "clientName": it["name"]})
+        return out
 
 
 class Snapshot:

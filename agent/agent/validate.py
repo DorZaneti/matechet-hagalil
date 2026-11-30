@@ -89,6 +89,10 @@ def decide(ex: dict, msg: IntakeMessage, clients: list[Client], candidates: list
                 notes.append(f"תאריך אספקה קרוב מאוד: {rd}")
         except ValueError:
             reasons.append(f"תאריך לא תקין: {rd}")
+        rd_text = ex.get("requested_date_text") or ""
+        if rd_text and not re.search(r"\d", rd_text):
+            # "שבוע הבא", "סוף החודש": a reasonable reading, but not a date the customer gave
+            reasons.append(f"תאריך מבוקש יחסי ('{rd_text}') פורש כ-{rd}; לאשר מול הלקוח")
         if ex.get("date_interpretation"):
             notes.append(f"תאריך: '{ex.get('requested_date_text')}' ← {rd} ({ex['date_interpretation']})")
 

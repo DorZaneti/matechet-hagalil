@@ -266,7 +266,10 @@ def extract(msg: IntakeMessage, clients: list[Client], candidates: list[Candidat
         for b in tool_uses:
             if b.name == "get_client_orders":
                 cid = str(b.input.get("client_id", ""))
-                if cid in by_id:
+                if msg.known_client_id and cid != msg.known_client_id:
+                    # From the portal the client is fixed by the personal link: no other client's history, whatever the model asks
+                    payload = json.dumps({"error": "only the identified client's orders are available"})
+                elif cid in by_id:
                     payload = history_payload(get_history(cid))
                 else:
                     payload = json.dumps({"error": "unknown client_id"})

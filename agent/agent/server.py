@@ -81,6 +81,28 @@ def _run_portal(p: PortalHandoff) -> None:
         log.exception("portal handoff failed for %s", p.orderItemId)
 
 
+def retry_pending_drafts() -> int:
+    """Portal drafts the agent never finished (it was asleep, or a run failed) are processed again.
+    Runs a few minutes after every start, since a Render free instance wakes up because of exactly such a request,
+    and every morning with the schedule job. write_order is safe to repeat on the same draft."""
+    try:
+        pending = Monday().pending_portal_drafts()
+    except Exception:
+        log.exception("could not list pending drafts")
+        return 0
+    for p in pending:
+        log.info("retrying portal draft %s", p["orderItemId"])
+        _run_portal(PortalHandoff(**p))
+    return len(pending)
+
+
+@app.on_event("startup")
+def _retry_after_wake() -> None:
+    import threading
+    if os.environ.get("MONDAY_TOKEN") and not os.environ.get("AGENT_SNAPSHOT"):
+        threading.Timer(240, retry_pending_drafts).start()
+
+
 @app.post("/portal")
 def portal(p: PortalHandoff, tasks: BackgroundTasks, x_portal_secret: str | None = Header(default=None)):
     _check(x_portal_secret, "AGENT_SHARED_SECRET")
@@ -173,7 +195,8 @@ def schedule_job(x_jobs_secret: str | None = Header(default=None), dry_run: bool
     _check(x_jobs_secret, "JOBS_SECRET")
     from .schedule import run
     rep = run(Monday(), dry_run=dry_run)
-    return {"orders": len(rep), "changed": sum(r["changed"] for r in rep),
+    retried = 0 if dry_run else retry_pending_drafts()
+    return {"orders": len(rep), "drafts_retried": retried, "changed": sum(r["changed"] for r in rep),
             "at_risk": [r["order"] for r in rep if r["label"] in ("בסיכון", "מתעכבת")]}
 
 

@@ -21,13 +21,18 @@ export default function NewOrderForm({ token }: { token: string }) {
       setState({ kind: "err", msg: "צריך לכתוב את ההזמנה או לצרף קובץ" });
       return;
     }
+    // Vercel דוחה בקשה מעל 4.5MB עוד לפני הקוד שלנו, אז בודקים כבר כאן ונותנים הודעה ברורה
+    if (file instanceof File && file.size > 4 * 1024 * 1024) {
+      setState({ kind: "err", msg: "הקובץ גדול מ-4MB. אפשר לצלם שוב באיכות נמוכה יותר, או לשלוח במייל" });
+      return;
+    }
     fd.set("token", token);
     setState({ kind: "sending" });
     try {
       const res = await fetch("/api/orders", { method: "POST", body: fd });
       const body = await res.json().catch(() => ({}));
       if (!res.ok || !body.ok) {
-        setState({ kind: "err", msg: body.error ?? "משהו השתבש. נסו שוב" });
+        setState({ kind: "err", msg: body.error ?? (res.status === 413 ? "הקובץ גדול מדי" : "משהו השתבש. נסו שוב") });
         return;
       }
       formRef.current?.reset();
@@ -62,7 +67,7 @@ export default function NewOrderForm({ token }: { token: string }) {
         <span className="file-btn">בחירת קובץ</span>
         <span className="file-name">{fileName || "לא נבחר קובץ"}</span>
       </label>
-      <div className="hint">עד 10MB. אפשר לצלם ישר מהטלפון.</div>
+      <div className="hint">עד 4MB. אפשר לצלם ישר מהטלפון.</div>
       <button className="primary" type="submit" disabled={state.kind === "sending"}>
         {state.kind === "sending" ? "שולח…" : "שליחת הזמנה"}
       </button>

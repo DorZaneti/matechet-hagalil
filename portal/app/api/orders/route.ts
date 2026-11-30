@@ -32,7 +32,7 @@ export async function POST(req: Request) {
   if (!text && !file) return fail(400, "צריך לכתוב את ההזמנה או לצרף קובץ");
   if (text.length > UPLOAD.maxTextChars) return fail(400, "הטקסט ארוך מדי");
   if (file) {
-    if (file.size > UPLOAD.maxBytes) return fail(400, "הקובץ גדול מ-10MB");
+    if (file.size > UPLOAD.maxBytes) return fail(400, "הקובץ גדול מ-4MB. אפשר לצלם שוב באיכות נמוכה יותר, או לשלוח במייל");
     if (!UPLOAD.allowedTypes.includes(file.type)) return fail(400, "סוג הקובץ לא נתמך. אפשר PDF, תמונה, Excel או Word");
   }
 

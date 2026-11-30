@@ -42,7 +42,8 @@ export const LINE_READ_COLUMNS = [
 ];
 
 export const UPLOAD = {
-  maxBytes: 10 * 1024 * 1024,
+  // Vercel מגביל גוף של בקשה לפונקציה ל-4.5MB, אז 4MB זה הגבול האמיתי. בייצור: העלאה ישירה מהדפדפן לאחסון
+  maxBytes: 4 * 1024 * 1024,
   maxTextChars: 5000,
   allowedTypes: [
     "application/pdf", "image/jpeg", "image/png", "image/heic", "image/webp",
