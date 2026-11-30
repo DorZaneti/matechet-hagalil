@@ -67,3 +67,10 @@ def test_no_approved_date_still_gives_an_estimate():
 def test_inactive_orders_are_skipped():
     assert assess(order([Line("מעקה", "ממתין", MON)], status="בוטלה"), MON) is None
     assert assess(order([Line("מעקה", "נשלח", MON)]), MON) is None
+
+
+def test_no_stage_date_is_not_a_false_alarm():
+    old = date(2026, 11, 3)
+    assert line_remaining(Line("שער", "ריתוך", None, 1, 0, "RAL 9005"), MON, old) == (2 + 5 + 1 + 1, None)
+    days, stuck = line_remaining(Line("שער", "ממתין", None, 1, 0, "RAL 9005"), MON, old)
+    assert stuck and "בשלב ממתין" in stuck   # waiting since the order came in is a real signal

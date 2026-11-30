@@ -115,12 +115,14 @@ def line_remaining(line: Line, today: date, fallback_start: date | None) -> tupl
     norm = STAGE_DAYS.get(stage)
     if norm is None:
         return later, None
-    start = line.stage_at or fallback_start
+    # Without a stage-entry date we can't tell how long it has been there. Waiting lines started when the order came in;
+    # for any other stage assume the usual time is still ahead, rather than raise a false "stuck" alarm.
+    start = line.stage_at or (fallback_start if stage == "ממתין" else None)
     if start is None:
         return norm + later, None
     elapsed = workdays_between(start, today)
     if elapsed > norm:
-        return 1 + later, f"{line.name}: {elapsed} ימי עבודה ב{stage} (בדרך כלל {norm})"
+        return 1 + later, f"{line.name}: {elapsed} ימי עבודה בשלב {stage} (בדרך כלל {norm})"
     return max(norm - elapsed, 1 if stage != "מוכן" else 0) + later, None
 
 
