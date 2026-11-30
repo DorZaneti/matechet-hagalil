@@ -73,3 +73,8 @@ test("מחיר ותאריכים פנימיים לא נשלפים מ-monday", asy
   }
   assert.ok(ORDER_READ_COLUMNS.includes(COLS.orders.approvedAt));
 });
+
+test("סטטוס פנימי 'לבדיקה' מוצג ללקוח בניסוח שלו", () => {
+  const c = toCustomerOrder(order("1051", "1", "לבדיקה", "2026-11-30"), "1")!;
+  assert.equal(c.statusText, "התקבלה, בבדיקה אצלנו");
+});
