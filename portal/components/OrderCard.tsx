@@ -40,10 +40,14 @@ function Line({ line, cancelled }: { line: CustomerLine; cancelled: boolean }) {
   );
 }
 
+const ACTIVE = new Set(["פתוחה", "סופקה חלקית", "לבדיקה", "טיוטה"]);
+
 export default function OrderCard({ order }: { order: CustomerOrder }) {
   const meta = [
     order.receivedAt ? `התקבלה ${formatDate(order.receivedAt)}` : null,
-    order.dueAt ? `אספקה מתוכננת ${formatDate(order.dueAt)}` : null,
+    order.approvedAt
+      ? `אספקה משוערת ${formatDate(order.approvedAt)}`
+      : ACTIVE.has(order.status) ? "תאריך אספקה יעודכן בקרוב" : null,
     order.project ? `פרויקט ${order.project}` : null,
   ].filter(Boolean);
   const cancelled = order.status === "בוטלה";

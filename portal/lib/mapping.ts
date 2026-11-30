@@ -21,7 +21,7 @@ export type CustomerOrder = {
   id: string;
   number: string;
   receivedAt: string | null;
-  dueAt: string | null;
+  approvedAt: string | null; // תאריך אספקה משוער שאושר. יכול להשתנות, בעיקר בגלל הצבע
   status: string;
   statusText: string;
   urgent: boolean;
@@ -93,7 +93,7 @@ export function toCustomerOrder(o: RawOrder, clientId: string): CustomerOrder | 
     id: o.id,
     number,
     receivedAt: text(o.column_values, COLS.orders.receivedAt),
-    dueAt: text(o.column_values, COLS.orders.dueAt),
+    approvedAt: text(o.column_values, COLS.orders.approvedAt),
     status,
     statusText: STATUS_TEXT[status] ?? status,
     urgent: text(o.column_values, COLS.orders.urgent) === "v",

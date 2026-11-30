@@ -2,6 +2,7 @@
 
   POST /portal   - from the part C portal (AGENT_WEBHOOK_URL). Reads the draft from monday, processes it, updates it in place.
   POST /intake   - a generic channel (email/WhatsApp forwarder). Creates a new order.
+  POST /jobs/schedule - the daily "will it make the approved date?" check (schedule.py).
 
 The AI key (ANTHROPIC_API_KEY) and the monday token live only here, in server environment variables.
 """
@@ -164,6 +165,16 @@ def selftest(model: str, secret: str, tasks: BackgroundTasks):
         raise HTTPException(status_code=400)
     tasks.add_task(_selftest, model)
     return {"started": True, "model": model}
+
+
+@app.post("/jobs/schedule")
+def schedule_job(x_jobs_secret: str | None = Header(default=None), dry_run: bool = False):
+    """Daily schedule check (called every working morning by .github/workflows/schedule.yml)."""
+    _check(x_jobs_secret, "JOBS_SECRET")
+    from .schedule import run
+    rep = run(Monday(), dry_run=dry_run)
+    return {"orders": len(rep), "changed": sum(r["changed"] for r in rep),
+            "at_risk": [r["order"] for r in rep if r["label"] in ("בסיכון", "מתעכבת")]}
 
 
 @app.get("/health")

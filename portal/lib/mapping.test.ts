@@ -62,5 +62,14 @@ test("פעילות קודם, ובתוך כל קבוצה החדשות קודם", 
 
 test("השדות שהלקוח מקבל לא כוללים מחיר, חיוב או הערות פנימיות", () => {
   const c = toCustomerOrder(order("1041", "1", "פתוחה", "2026-11-03"), "1")!;
-  assert.deepEqual(Object.keys(c).sort(), ["dueAt", "id", "lines", "number", "project", "receivedAt", "status", "statusText", "urgent"]);
+  assert.deepEqual(Object.keys(c).sort(), ["approvedAt", "id", "lines", "number", "project", "receivedAt", "status", "statusText", "urgent"]);
+});
+
+test("מחיר ותאריכים פנימיים לא נשלפים מ-monday", async () => {
+  const { ORDER_READ_COLUMNS, LINE_READ_COLUMNS } = await import("./config.ts");
+  assert.ok(!LINE_READ_COLUMNS.includes("numeric_mm9krfy" as never));   // מחיר ליחידה
+  for (const internal of ["date_mm9fypm1", "color_mm9k9c5f", "text_mm9kq0vh", "date_mm9k1yfc"]) {
+    assert.ok(!ORDER_READ_COLUMNS.includes(internal as never), internal); // מבוקש, לוח זמנים, למה, צפי
+  }
+  assert.ok(ORDER_READ_COLUMNS.includes(COLS.orders.approvedAt));
 });

@@ -57,7 +57,8 @@ class HistoryOrder:
     date: str | None
     status: str | None
     lines: list[HistoryLine]
-    due: str | None = None
+    due: str | None = None        # requested by the contractor
+    approved: str | None = None   # approved by Rina: the only date the customer is told
 
 
 @dataclass

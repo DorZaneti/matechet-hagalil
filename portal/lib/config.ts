@@ -1,5 +1,5 @@
 // מזהי הלוחות והעמודות ב-monday (workspace "מתכת הגליל").
-// הפורטל קורא רק את העמודות שברשימה. מחיר, חיוב, הערות פנימיות ו"לבדיקה" לא נשלפים בכלל,
+// הפורטל קורא רק את העמודות שברשימה. מחיר ליחידה, חיוב, הערות פנימיות ו"לבדיקה" לא נשלפים בכלל,
 // ולכן לא יכולים לדלוף ללקוח גם בטעות.
 
 export const BOARDS = {
@@ -15,7 +15,8 @@ export const COLS = {
   orders: {
     client: "board_relation_mm9f8ktk",
     receivedAt: "date_mm9fn9v5",
-    dueAt: "date_mm9fypm1",
+    // "תאריך מאושר": רק התאריך שרינה אישרה לקבלן. התאריך שהקבלן ביקש ולוח הזמנים הפנימי לא נשלפים.
+    approvedAt: "date_mm9kej4b",
     status: "color_mm9fthcm",
     urgent: "boolean_mm9f3eq4",
     project: "text_mm9f717x",
@@ -33,7 +34,7 @@ export const COLS = {
 } as const;
 
 export const ORDER_READ_COLUMNS = [
-  COLS.orders.client, COLS.orders.receivedAt, COLS.orders.dueAt, COLS.orders.status,
+  COLS.orders.client, COLS.orders.receivedAt, COLS.orders.approvedAt, COLS.orders.status,
   COLS.orders.urgent, COLS.orders.project, COLS.orders.sourceNumber,
 ];
 export const LINE_READ_COLUMNS = [

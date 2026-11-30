@@ -19,7 +19,11 @@ COLS = {
         "contact": "text_mm9f65sx",
         "phone": "phone_mm9f7f2q",
         "received": "date_mm9fn9v5",
-        "due": "date_mm9fypm1",
+        "due": "date_mm9fypm1",        # "תאריך מבוקש": what the contractor asked for (the agent fills it)
+        "approved": "date_mm9kej4b",   # "תאריך מאושר": what Rina confirmed after checking with Avi (the portal shows it)
+        "eta": "date_mm9k1yfc",        # "צפי סיום": computed every morning by schedule.py
+        "schedule": "color_mm9k9c5f",  # "לוח זמנים": בזמן / בסיכון / מתעכבת / אין תאריך מאושר
+        "schedule_why": "text_mm9kq0vh",
         "status": "color_mm9fthcm",
         "urgent": "boolean_mm9f3eq4",
         "project": "text_mm9f717x",
@@ -40,6 +44,11 @@ COLS = {
         "delivered": "numeric_mm9fxwb7",
         "color": "dropdown_mm9fatep",
         "stage": "color_mm9f11w5",
+        "stage_at": "date_mm9kh8sa",   # "נכנס לשלב": set by a monday automation when the stage changes
+        "paint_out": "date_mm9fby3t",
+        "paint_back": "date_mm9ffhnc",
+        "paint_eta": "date_mm9kw2zw",  # "צפי חזרה מצבע"
+        "price": "numeric_mm9krfy",    # "מחיר ליחידה": internal only, never read by the portal or the customer agent
     },
 }
 
@@ -60,5 +69,15 @@ PRICES = {
 }
 
 TIMEZONE = "Asia/Jerusalem"
+
+# ---- schedule (schedule.py) ----
+# Usual working days per production stage. Placeholders until Avi sets the real numbers.
+STAGE_FLOW = ["ממתין", "חיתוך", "כיפוף", "ריתוך", "בצבע", "אריזה", "מוכן"]
+STAGE_DAYS = {"ממתין": 2, "חיתוך": 1, "כיפוף": 1, "ריתוך": 2, "בייצור": 4, "בצבע": 5, "אריזה": 1, "מוכן": 1}
+# "בייצור" is a catch-all for cutting to welding: what's left after it starts at painting.
+STAGE_NEXT_AFTER = {"בייצור": "בצבע"}
+NO_PAINT = {"ללא צבע"}
+WORKDAYS = {6, 0, 1, 2, 3}  # Sunday to Thursday (Python: Monday = 0)
+SCHEDULE_ACTIVE = {"פתוחה", "סופקה חלקית", "לבדיקה"}
 MAX_AGENT_TURNS = 4
 DUPLICATE_WINDOW_DAYS = 30

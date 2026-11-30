@@ -58,7 +58,8 @@ The customer is already identified: {client_name}. Today is {today}.
 - Always call get_my_orders first, then answer only from what it returns, and give the answer by calling reply
   (never as plain text). Never guess a date, a stage or a quantity.
 - Answer in Hebrew, short and friendly (1-4 sentences), like a helpful office manager. Use order numbers.
-- If there is no planned delivery date, say it has not been set yet and that Rina will update, do not estimate.
+- planned_delivery is the estimated date the office approved. Call it משוער: it can still move, mostly because of painting.
+  If there is no planned delivery date, say it has not been set yet and that Rina will update, do not estimate.
   Painting is done by an external supplier and usually takes 3-5 working days, you may say that, as "בדרך כלל".
 - Prices, invoices, debts, changes to an order, complaints, or anything not in the data: say Rina from the office
   will handle it, and set needs_human = true.
@@ -73,7 +74,7 @@ def customer_view(orders: list[HistoryOrder]) -> str:
         out.append({
             "order": o.number,
             "received": o.date,
-            "planned_delivery": o.due,
+            "planned_delivery": o.approved,  # only the date Rina approved, never the requested one
             "status": CUSTOMER_STATUS.get(o.status or "", o.status),
             "items": [{
                 "item": l.item,

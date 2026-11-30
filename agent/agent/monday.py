@@ -65,9 +65,9 @@ class Monday:
             return []
         o, l = COLS["orders"], COLS["lines"]
         d = self.q(
-            "query ($i: [ID!]) { items(ids: $i, limit: 100) { id name column_values(ids: [\"%s\", \"%s\", \"%s\", \"%s\"]) { id text } "
+            "query ($i: [ID!]) { items(ids: $i, limit: 100) { id name column_values(ids: [\"%s\", \"%s\", \"%s\", \"%s\", \"%s\"]) { id text } "
             "subitems { name column_values(ids: [\"%s\", \"%s\", \"%s\", \"%s\", \"%s\", \"%s\", \"%s\"]) { id text } } } }"
-            % (o["number"], o["received"], o["status"], o["due"], l["type"], l["width"], l["height"], l["qty"], l["color"],
+            % (o["number"], o["received"], o["status"], o["due"], o["approved"], l["type"], l["width"], l["height"], l["qty"], l["color"],
                l["stage"], l["delivered"]),
             {"i": ids},
         )
@@ -132,7 +132,8 @@ class Snapshot:
         self._clients = [Client(c["id"], c["name"], c["aliases"], [Contact(**ct) for ct in c["contacts"]])
                          for c in raw["clients"]]
         self._history = {cid: [HistoryOrder(o["id"], o["number"], o["date"], o["status"],
-                                            [HistoryLine(**l) for l in o["lines"]], o.get("due")) for o in orders]
+                                            [HistoryLine(**l) for l in o["lines"]], o.get("due"), o.get("approved"))
+                                            for o in orders]
                          for cid, orders in raw["history"].items()}
 
     def clients(self) -> list[Client]:
@@ -178,7 +179,8 @@ def _history_from_item(i: dict) -> HistoryOrder:
                                  _num(sv.get(l["width"])), _num(sv.get(l["height"])),
                                  sv.get(l["stage"]) or None, _num(sv.get(l["delivered"]))))
     return HistoryOrder(i["id"], cv.get(o["number"]) or i["name"].split("·")[0].strip(),
-                        cv.get(o["received"]) or None, cv.get(o["status"]) or None, lines, cv.get(o["due"]) or None)
+                        cv.get(o["received"]) or None, cv.get(o["status"]) or None, lines, cv.get(o["due"]) or None,
+                        cv.get(o["approved"]) or None)
 
 
 def now_iso() -> str:

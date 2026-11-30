@@ -10,7 +10,7 @@ const line = (id, name, stage, qty, color, delivered = "") => ({
 });
 const ord = (id, num, date, status, project, lines, client = "3388890160") => ({
   id, name: `${num} · קבוצת רותם יזמות`,
-  column_values: [rel([client]), t("date_mm9fn9v5", date), t("date_mm9fypm1", ""), t("color_mm9fthcm", status), t("boolean_mm9f3eq4", ""), t("text_mm9f717x", project), t("text_mm9fczvm", num)],
+  column_values: [rel([client]), t("date_mm9fn9v5", date), t("date_mm9kej4b", ""), t("color_mm9fthcm", status), t("boolean_mm9f3eq4", ""), t("text_mm9f717x", project), t("text_mm9fczvm", num)],
   subitems: lines,
 });
 const ORDERS = {
