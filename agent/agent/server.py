@@ -20,6 +20,7 @@ from .models import Attachment, IntakeMessage
 from .monday import Monday, now_iso
 from .pipeline import process
 
+logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s %(message)s")
 log = logging.getLogger("agent")
 app = FastAPI(title="מתכת הגליל: סוכן קליטת הזמנות")
 
